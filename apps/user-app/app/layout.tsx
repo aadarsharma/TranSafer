@@ -6,7 +6,7 @@ import { Providers } from "../provider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Transafer", template: "%s · Transafer" },
+  title: { default: "TranSafer", template: "%s · TranSafer" },
   description: "A simple digital wallet",
 };
 

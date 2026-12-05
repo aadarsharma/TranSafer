@@ -12,7 +12,7 @@ export default async function P2PPage({ searchParams }: { searchParams: { to?: s
     const to = typeof searchParams.to === "string" ? searchParams.to.replace(/\D/g, "").slice(0, 10) : "";
 
     return <>
-        <PageHeader title="Send money" subtitle="Instant transfers to any Transafer user." />
+        <PageHeader title="Send money" subtitle="Instant transfers to any TranSafer user." />
         <div className="grid items-start gap-6 lg:grid-cols-2">
             <SendMoneyForm key={to} balance={balance.amount} ownNumber={user.number} recipients={getRecentRecipients(transfers)} initialNumber={to} />
             <Card title="Recent transfers">

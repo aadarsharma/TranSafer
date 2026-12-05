@@ -41,7 +41,7 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
                 setRecipientName(recipient.name ?? "");
                 setStep("confirm");
             } else {
-                setError("No Transafer account uses this number");
+                setError("No TranSafer account uses this number");
             }
         } catch {
             setError("Could not check this number. Please try again.");
@@ -91,7 +91,7 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
     if (step === "confirm") {
         return <Card title="Confirm transfer">
             <dl className="divide-y divide-slate-100 text-sm">
-                <div className="flex justify-between py-3"><dt className="text-slate-500">To</dt><dd className="text-right"><span className="block font-medium capitalize">{recipientName || "Transafer user"}</span><span className="text-slate-500">{number}</span></dd></div>
+                <div className="flex justify-between py-3"><dt className="text-slate-500">To</dt><dd className="text-right"><span className="block font-medium capitalize">{recipientName || "TranSafer user"}</span><span className="text-slate-500">{number}</span></dd></div>
                 <div className="flex justify-between py-3"><dt className="text-slate-500">Amount</dt><dd className="font-semibold tabular-nums">{formatINR(paise ?? 0)}</dd></div>
                 {note.trim() && <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Note</dt><dd className="break-all font-medium">{note.trim()}</dd></div>}
                 <div className="flex justify-between py-3"><dt className="text-slate-500">Balance after</dt><dd className="font-medium tabular-nums">{formatINR(balance - (paise ?? 0))}</dd></div>

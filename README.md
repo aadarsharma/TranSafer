@@ -1,6 +1,6 @@
-# Transafer: A Next.js Digital Wallet
+# TranSafer: A Next.js Digital Wallet
 
-Transafer is a modern digital wallet application built with Next.js, Tailwind CSS, and TypeScript. It allows users to sign up, sign in, transfer money to other users, and add money to their wallets. The application integrates with real banks using dummy endpoints created with Express.js. Transafer provides a secure and user-friendly platform for managing finances online.
+TranSafer is a modern digital wallet application built with Next.js, Tailwind CSS, and TypeScript. It allows users to sign up, sign in, transfer money to other users, and add money to their wallets. The application integrates with real banks using dummy endpoints created with Express.js. TranSafer provides a secure and user-friendly platform for managing finances online.
 
 ## Features
 
@@ -32,7 +32,7 @@ Transafer is a modern digital wallet application built with Next.js, Tailwind CS
 ## System Architecture
 ![system architecture](./images/system-architecture.png)
 
--  **Description:** The system architecture of the Transafer digital wallet application consists of several key components that work together to provide a seamless and secure user experience.
+-  **Description:** The system architecture of the TranSafer digital wallet application consists of several key components that work together to provide a seamless and secure user experience.
 
 - **Frontend (Next.js):** The frontend of the application is built using Next.js, a React framework. It provides the user interface for interacting with the application, including sign-in, sign-up, dashboard, transfer page, transactions page, and P2P transfer page.
 - **Backend (Next.js):** Authentication (NextAuth) and transfers (server actions) run inside the Next.js user app.
@@ -41,14 +41,14 @@ Transafer is a modern digital wallet application built with Next.js, Tailwind CS
 - **Prisma:** Prisma is used as the ORM (Object-Relational Mapping) tool to interact with the PostgreSQL database. It simplifies database access and management, allowing for efficient querying and data manipulation.
 - **Dummy Endpoints:** Express.js is used to create dummy endpoints that simulate how banks add money to the digital wallet. These endpoints are used for testing and demonstration purposes only and do not interact with real banking systems.
 - **Monorepo:** The application is structured as a monorepo, allowing for the management of multiple packages or modules within a single repository. This helps to organize the codebase and streamline the development process.
-Overall, the system architecture of the Transafer digital wallet application is designed to be scalable, secure, and efficient, providing users with a seamless and reliable platform for managing their finances online.
+Overall, the system architecture of the TranSafer digital wallet application is designed to be scalable, secure, and efficient, providing users with a seamless and reliable platform for managing their finances online.
 
 ## Getting Started
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/aadarsharma/Transafer.git
+git clone https://github.com/aadarsharma/TranSafer.git
 ```
 
 ### 2. Install Dependencies
