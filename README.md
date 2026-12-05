@@ -52,18 +52,14 @@ Change your name and password, and set the 4-digit PIN that is required to send 
 Switch between light and dark from the header. On a phone, use "Add to Home Screen" to install TranSafer as an app.
 
 ## System Architecture
-![system architecture](./images/system-architecture.png)
+![TranSafer system architecture](./images/architecture.png)
 
--  **Description:** The system architecture of the TranSafer digital wallet application consists of several key components that work together to provide a seamless and secure user experience.
-
-- **Frontend (Next.js):** The frontend of the application is built using Next.js, a React framework. It provides the user interface for interacting with the application, including sign-in, sign-up, dashboard, transfer page, transactions page, and P2P transfer page.
-- **Backend (Next.js):** Authentication (NextAuth) and transfers (server actions) run inside the Next.js user app.
-- **Bank Webhook (Express.js):** A small Express server receives the bank's confirmation and credits the wallet.
-- **Database (PostgreSQL):** The application uses PostgreSQL as the database to store user data, transaction history, and other relevant information. PostgreSQL provides a reliable and scalable solution for managing the application's data.
-- **Prisma:** Prisma is used as the ORM (Object-Relational Mapping) tool to interact with the PostgreSQL database. It simplifies database access and management, allowing for efficient querying and data manipulation.
-- **Dummy Endpoints:** Express.js is used to create dummy endpoints that simulate how banks add money to the digital wallet. These endpoints are used for testing and demonstration purposes only and do not interact with real banking systems.
-- **Monorepo:** The application is structured as a monorepo, allowing for the management of multiple packages or modules within a single repository. This helps to organize the codebase and streamline the development process.
-Overall, the system architecture of the TranSafer digital wallet application is designed to be scalable, secure, and efficient, providing users with a seamless and reliable platform for managing their finances online.
+- **User app (Next.js):** Server-rendered pages, server actions for sign-up, payments and profile, and API routes for authentication (NextAuth) and CSV statements. Deployed on Vercel.
+- **Shared data layer (`packages/db`):** Prisma client, migrations and the money logic. Transfers use database transactions, row locks and idempotency keys, and each deposit is credited only once.
+- **Database (PostgreSQL):** Neon in production, a local server in development.
+- **Bank webhook (Express):** Simulates a bank confirming a deposit. It checks a shared secret and matches the transaction before crediting. It runs locally and is not part of the live deployment.
+- **Bank simulator:** In demo mode, visitors approve or decline their own pending deposits. No real bank is involved.
+- **Monorepo:** Turborepo with npm workspaces. GitHub Actions runs the type check, tests and build.
 
 ## Getting Started
 
