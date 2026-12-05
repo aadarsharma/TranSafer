@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: { default: "TranSafer", template: "%s · TranSafer" },
   description: "A simple digital wallet",
   appleWebApp: { capable: true, title: "TranSafer" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

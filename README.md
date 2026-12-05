@@ -1,4 +1,4 @@
-# TranSafer: A Next.js Digital Wallet
+# <img src="./images/logo/transafer-icon.png" alt="" width="40" align="center"> TranSafer: A Next.js Digital Wallet
 
 **Live demo: [transafer.vercel.app](https://transafer.vercel.app)**
 
