@@ -16,7 +16,7 @@ export default async function TransferPage() {
     return <>
         <PageHeader title="Add money" subtitle="Top up your wallet from your bank." />
         <div className="grid items-start gap-6 lg:grid-cols-2">
-            <AddMoneyForm />
+            <AddMoneyForm simulated={simulatorEnabled()} />
             <div className="space-y-6">
                 <BalancePanel amount={balance.amount} locked={balance.locked} />
                 {simulatorEnabled() && <PendingDeposits deposits={deposits.filter(d => d.status === "Processing").map(d => ({ id: d.id, amount: d.amount, bank: d.party, time: d.time }))} />}

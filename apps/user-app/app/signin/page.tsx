@@ -4,6 +4,7 @@ import prisma from "@repo/db/client";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../lib/auth";
+import { demoMode } from "../lib/simulator";
 import { Logo } from "../../components/Logo";
 import { SignInForm } from "../../components/SignInForm";
 import friends from "../../public/home-pay-friends-right.webp";
@@ -32,6 +33,7 @@ export default async function SignInPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Welcome</h1>
                 <p className="mb-8 mt-2 text-sm text-slate-500">Sign in to your wallet.</p>
                 <SignInForm />
+                {demoMode() && <p className="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800">This is a demo with play money. Do not enter real personal or banking details, or a password you use elsewhere.</p>}
             </div>
         </div>
     </main>

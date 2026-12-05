@@ -105,6 +105,10 @@ Signing in with an unused 10-digit number creates a new account.
 
 Navigate to the `apps/bank-webhook` directory and run `npm run dev`. See [its README](./apps/bank-webhook/README.md) for how to confirm a deposit.
 
+## Deploying to Vercel
+
+Import the repository with the root directory set to `apps/user-app`, connect a PostgreSQL database, and set `DATABASE_URL`, `JWT_SECRET` and `NEXTAUTH_URL`. The `vercel-build` script applies migrations. `DEMO_MODE=true` lets visitors approve their own deposits, so use it only with play money. The bank webhook is not part of this deployment.
+
 ## GitHub Actions
 
 For GitHub Actions, you can set up workflows to automate tasks like testing, building, and deployment. Depending on your requirements, you can create workflows to run tests on pull requests, deploy to staging environments, or trigger deployments to production after successful tests.

@@ -1,6 +1,6 @@
 # Working of the Dummy Endpoints
 
-For local development you can also approve or decline pending deposits inside the app: set `ENABLE_BANK_SIMULATOR=true` in `apps/user-app/.env`. The buttons never appear in production builds.
+For local development you can also approve or decline pending deposits inside the app: set `ENABLE_BANK_SIMULATOR=true` in `apps/user-app/.env`. In production builds the buttons appear only with `DEMO_MODE=true`, intended for play-money demos.
 
 ### 1. Adding Money
 ![Adding 100](./bank-webhook-images/5.png)

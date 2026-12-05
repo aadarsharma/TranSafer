@@ -23,7 +23,7 @@ export function PendingDeposits({ deposits }: { deposits: { id: number; amount: 
     }
 
     return <Card title="Waiting for the bank" className="!border-amber-300 !bg-amber-50">
-        <p className="-mt-2 mb-3 text-xs text-amber-800">Development simulator: approve or decline as if you were the bank.</p>
+        <p className="-mt-2 mb-3 text-xs text-amber-800">Bank simulator with play money: approve or decline as if you were the bank.</p>
         <ul className="divide-y divide-amber-200/60">
             {deposits.map(d => <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>

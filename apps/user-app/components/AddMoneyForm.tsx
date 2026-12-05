@@ -8,7 +8,7 @@ import { formatINR, parseRupees } from "../app/lib/format";
 import { AmountField } from "./AmountField";
 import { Icon } from "./Icons";
 
-export function AddMoneyForm() {
+export function AddMoneyForm({ simulated = false }: { simulated?: boolean }) {
     const [amount, setAmount] = useState("");
     const [provider, setProvider] = useState(SUPPORTED_BANKS[0]?.name ?? "");
     const [error, setError] = useState("");
@@ -26,6 +26,12 @@ export function AddMoneyForm() {
             const result = await createOnRampTransactions(paise, provider);
             if (!result.success) {
                 setError(result.message);
+                setLoading(false);
+                return;
+            }
+            // With the simulator the deposit is approved on this page, so there is no bank to visit
+            if (simulated) {
+                setAmount("");
                 setLoading(false);
                 return;
             }
@@ -54,7 +60,7 @@ export function AddMoneyForm() {
             <Button type="submit" loading={loading} className="w-full">
                 {paise ? `Add ${formatINR(paise)}` : "Add money"}
             </Button>
-            <p className="text-center text-xs text-slate-500">You will be taken to your bank&apos;s website. The deposit stays in processing until the bank confirms it.</p>
+            <p className="text-center text-xs text-slate-500">{simulated ? "No bank is contacted. Approve the pending deposit on this page." : "You will be taken to your bank's website. The deposit stays in processing until the bank confirms it."}</p>
         </form>
     </Card>
 }
