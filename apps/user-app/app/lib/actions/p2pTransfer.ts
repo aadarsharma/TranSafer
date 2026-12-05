@@ -1,12 +1,14 @@
 "use server"
 import prisma from "@repo/db/client";
+import { verifyPin } from "@repo/db/pin";
 import { transferMoney } from "@repo/db/transfer";
 import { revalidatePath } from "next/cache";
 import { isValidAmount } from "../amount";
 import { limit, TOO_MANY } from "../limit";
+import { PIN_MESSAGES } from "../pinMessage";
 import { currentUser } from "../session";
 
-export async function p2pTransfer(to: string, amount: number, note = "", requestId = "") {
+export async function p2pTransfer(to: string, amount: number, note = "", requestId = "", pin = "") {
     const user = await currentUser();
     if (!user) {
         return { success: false, message: "User not logged in" }
@@ -25,6 +27,10 @@ export async function p2pTransfer(to: string, amount: number, note = "", request
     }
     if (!(await limit(`send:${user.id}`, 20, 600))) {
         return { success: false, message: TOO_MANY }
+    }
+    const check = await verifyPin(prisma, user.id, pin);
+    if (check !== "ok") {
+        return { success: false, message: PIN_MESSAGES[check] }
     }
     const toUser = await prisma.user.findUnique({ where: { number: to.trim() } });
     if (!toUser) {

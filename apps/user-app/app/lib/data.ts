@@ -1,6 +1,7 @@
 import prisma from "@repo/db/client";
 import { expireDeposits } from "@repo/db/expire";
 import { requireUser } from "./session";
+import { demoMode } from "./simulator";
 import type { Activity } from "./types";
 
 export { requireUser };
@@ -107,4 +108,13 @@ export async function getMoneyRequests() {
         const other = incoming ? r.requester : r.payer;
         return { id: r.id, incoming, amount: r.amount, note: r.note, status: r.status, time: r.createdAt, party: other.name || other.number, number: other.number }
     });
+}
+
+// The demo PIN is shown to demo accounts only; real sign-ups cannot have numbers starting with 2
+export const DEMO_PIN = "1234";
+
+export async function getPinStatus() {
+    const { id, name, number } = await requireUser();
+    const record = await prisma.user.findUniqueOrThrow({ where: { id }, select: { pinHash: true } });
+    return { hasPin: Boolean(record.pinHash), demo: demoMode() && name === "Demo User" && number.startsWith("2") };
 }

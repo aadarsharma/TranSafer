@@ -4,6 +4,15 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+  :root {
+    --series-in: #6a51a6;
+    --series-out: #d97706;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --series-in: #9a85cd;
+    --series-out: #c2740a;
   }
 }

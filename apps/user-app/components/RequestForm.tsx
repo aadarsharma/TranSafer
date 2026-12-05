@@ -37,7 +37,7 @@ export function RequestForm() {
                 onChange={v => { setNumber(v.replace(/\D/g, "")); setResult(null); }} />
             <AmountField value={amount} onChange={v => { setAmount(v); setResult(null); }} />
             <TextInput label="Note (optional)" placeholder="What is it for?" maxLength={60} value={note} onChange={setNote} />
-            {result && <p role="status" className={`text-sm ${result.success ? "text-emerald-700" : "text-red-700"}`}>{result.message}</p>}
+            {result && <p role="status" className={`text-sm ${result.success ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-300"}`}>{result.message}</p>}
             <Button type="submit" className="w-full" loading={loading} disabled={!paise || number.length !== 10}>Send request</Button>
         </form>
     </Card>

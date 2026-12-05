@@ -40,10 +40,13 @@ Ask another user to pay you, pay or decline their requests, and share a QR payme
 ### 6. Profile
 ![Profile page](./images/screenshots/profile.png)
 
-Change your name and password.
+Change your name and password, and set the 4-digit PIN that is required to send or pay money. Demo accounts use the PIN 1234.
 
 ### 7. Mobile
 <img src="./images/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
+
+### Dark Mode and Install
+Switch between light and dark from the header. On a phone, use "Add to Home Screen" to install TranSafer as an app.
 
 ## System Architecture
 ![system architecture](./images/system-architecture.png)

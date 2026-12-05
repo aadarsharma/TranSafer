@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline · TranSafer</title>
+<style>
+  body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #0f172a; text-align: center; padding: 24px; }
+  button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 12px; background: #6a51a6; color: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { body { background: #020617; color: #f1f5f9; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>You are offline</h1>
+  <p>Reconnect to see your wallet and make payments.</p>
+  <button onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

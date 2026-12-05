@@ -14,7 +14,8 @@
     "./settle": "./settle.ts",
     "./transfer": "./transfer.ts",
     "./rateLimit": "./rateLimit.ts",
-    "./expire": "./expire.ts"
+    "./expire": "./expire.ts",
+    "./pin": "./pin.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

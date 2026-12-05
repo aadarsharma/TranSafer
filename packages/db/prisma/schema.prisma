@@ -14,6 +14,7 @@ model User {
   number            String              @unique
   password          String
   sessionVersion    Int                 @default(0)
+  pinHash           String?
   requestsMade      MoneyRequest[]      @relation(name: "RequesterRelation")
   requestsReceived  MoneyRequest[]      @relation(name: "PayerRelation")
   OnRampTransaction OnRampTransaction[]

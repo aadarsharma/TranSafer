@@ -1,9 +1,11 @@
 "use server"
 import prisma from "@repo/db/client";
+import { verifyPin } from "@repo/db/pin";
 import { payRequest } from "@repo/db/transfer";
 import { revalidatePath } from "next/cache";
 import { isValidAmount } from "../amount";
 import { limit, TOO_MANY } from "../limit";
+import { PIN_MESSAGES } from "../pinMessage";
 import { requireUser } from "../session";
 
 export async function createRequest(from: string, amount: number, note = "") {
@@ -29,7 +31,7 @@ export async function createRequest(from: string, amount: number, note = "") {
     return { success: true, message: "Request sent" }
 }
 
-export async function respondToRequest(id: number, action: "pay" | "decline" | "cancel") {
+export async function respondToRequest(id: number, action: "pay" | "decline" | "cancel", pin = "") {
     const user = await requireUser();
     if (!Number.isInteger(id)) {
         return { success: false, message: "Invalid request" }
@@ -38,6 +40,10 @@ export async function respondToRequest(id: number, action: "pay" | "decline" | "
     if (action === "pay") {
         if (!(await limit(`send:${user.id}`, 20, 600))) {
             return { success: false, message: TOO_MANY }
+        }
+        const check = await verifyPin(prisma, user.id, pin);
+        if (check !== "ok") {
+            return { success: false, message: PIN_MESSAGES[check] }
         }
         const result = await payRequest(prisma, id, user.id);
         if (result === "insufficient") {

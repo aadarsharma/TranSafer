@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import db from "../index";
+import { hashPin, verifyPin } from "../pin";
 import { expireDeposits } from "../expire";
 import { allow } from "../rateLimit";
 import { settleDeposit } from "../settle";
@@ -86,4 +87,15 @@ test("rate limit blocks after the allowance and resets", async () => {
     assert.deepEqual(results, [true, true, true, false]);
     await db.rateLimit.update({ where: { key: "k" }, data: { resetAt: new Date(Date.now() - 1000) } });
     assert.equal(await allow(db, "k", 3, 60), true);
+});
+
+test("transaction PIN locks after repeated wrong guesses and resets on success", async () => {
+    const a = await user("a", 0);
+    assert.equal(await verifyPin(db, a, "1234"), "missing");
+    await db.user.update({ where: { id: a }, data: { pinHash: await hashPin("4821") } });
+    for (let i = 0; i < 4; i++) assert.equal(await verifyPin(db, a, "0000"), "wrong");
+    assert.equal(await verifyPin(db, a, "4821"), "ok");
+    const guesses = await Promise.all(Array.from({ length: 8 }, () => verifyPin(db, a, "0000")));
+    assert.equal(guesses.filter(r => r === "wrong").length, 5);
+    assert.equal(await verifyPin(db, a, "4821"), "locked");
 });

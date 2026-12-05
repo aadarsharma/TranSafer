@@ -10,7 +10,7 @@ export async function PaymentCode({ number }: { number: string }) {
             {/* A generated data URL gains nothing from next/image */}
             <img src={src} alt={`QR code to send money to ${number}`} width={220} height={220} />
             <p className="mt-3 text-sm font-medium">{number}</p>
-            <p className="text-xs text-slate-500">Scan with a phone camera to pay you</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Scan with a phone camera to pay you</p>
         </div>
     </Card>
 }

@@ -2,6 +2,8 @@
 import { randomBytes, randomInt } from "crypto";
 import prisma from "@repo/db/client";
 import bcrypt from "bcrypt";
+import { hashPin } from "@repo/db/pin";
+import { DEMO_PIN } from "../data";
 import { clientIp, limit, TOO_MANY } from "../limit";
 import { demoMode } from "../simulator";
 
@@ -39,7 +41,7 @@ export async function createDemoAccount() {
     const balance = deposits.reduce((sum, d) => sum + d.amount, 0) - total(sent) + total(received);
 
     await prisma.$transaction(async tx => {
-        const user = await tx.user.create({ data: { number, name: "Demo User", password: await bcrypt.hash(password, 10), Balance: { create: { amount: balance, locked: 0 } } } });
+        const user = await tx.user.create({ data: { number, name: "Demo User", password: await bcrypt.hash(password, 10), pinHash: await hashPin(DEMO_PIN), Balance: { create: { amount: balance, locked: 0 } } } });
         await tx.onRampTransaction.createMany({ data: deposits.map(d => ({ userId: user.id, amount: d.amount, status: "Success" as const, provider: "HDFC Bank", startTime: ago(d.days), token: randomBytes(16).toString("hex") })) });
         await tx.p2pTransfer.createMany({ data: [
             ...sent.map(([days, to, amount, note]) => ({ fromUserId: user.id, toUserId: to, amount, note, timestamp: ago(days) })),

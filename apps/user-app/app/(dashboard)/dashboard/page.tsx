@@ -24,9 +24,9 @@ export default async function DashboardPage() {
     const waiting = (await getMoneyRequests()).filter(r => r.incoming && r.status === "Pending");
 
     const stats = [
-        { label: "In, last 30 days", value: formatINR(total(recent.filter(a => a.kind !== "sent"))), tone: "text-emerald-600" },
-        { label: "Out, last 30 days", value: formatINR(total(recent.filter(a => a.kind === "sent"))), tone: "text-slate-900" },
-        { label: `Pending deposits (${pending.length})`, value: formatINR(total(pending)), tone: pending.length ? "text-amber-600" : "text-slate-900" },
+        { label: "In, last 30 days", value: formatINR(total(recent.filter(a => a.kind !== "sent"))), tone: "text-emerald-600 dark:text-emerald-400" },
+        { label: "Out, last 30 days", value: formatINR(total(recent.filter(a => a.kind === "sent"))), tone: "text-slate-900 dark:text-slate-100" },
+        { label: `Pending deposits (${pending.length})`, value: formatINR(total(pending)), tone: pending.length ? "text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-slate-100" },
     ];
 
     const pendingList = simulatorEnabled() && <PendingDeposits deposits={pending.map(p => ({ id: p.id, amount: p.amount, bank: p.party, time: p.time }))} />;
@@ -37,31 +37,31 @@ export default async function DashboardPage() {
             <BalancePanel amount={balance.amount} locked={balance.locked} actions />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 {stats.map(stat => <Card key={stat.label} className="last:col-span-2 sm:last:col-span-1">
-                    <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{stat.label}</p>
                     <p className={`mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl ${stat.tone}`}>{stat.value}</p>
                 </Card>)}
             </div>
-            {waiting.length > 0 && <Link href="/requests" className="block rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm font-medium text-brand-800 hover:bg-brand-100">
+            {waiting.length > 0 && <Link href="/requests" className="block rounded-2xl border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-900/40 px-5 py-4 text-sm font-medium text-brand-800 dark:text-brand-100 hover:bg-brand-100 dark:hover:bg-brand-900/70">
                 {waiting.length === 1 ? "1 money request is" : `${waiting.length} money requests are`} waiting for you. Review →
             </Link>}
             {pendingList}
             <CashFlowChart data={getMonthlyFlow(activity)} />
             <div className="grid items-start gap-6 lg:grid-cols-3">
-                <Card title="Recent activity" className="lg:col-span-2" action={<Link href="/transactions" className="text-sm font-medium text-brand-600 hover:underline">View all</Link>}>
+                <Card title="Recent activity" className="lg:col-span-2" action={<Link href="/transactions" className="text-sm font-medium text-brand-600 dark:text-brand-300 hover:underline">View all</Link>}>
                     <ActivityList items={activity.slice(0, 5)} />
                 </Card>
                 <Card title="Pay again">
                     {recipients.length ? <ul className="space-y-1">
                         {recipients.map(r => <li key={r.number}>
-                            <Link href={`/p2p?to=${encodeURIComponent(r.number)}`} className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50">
-                                <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 font-semibold uppercase text-brand-700">{r.name.charAt(0)}</span>
+                            <Link href={`/p2p?to=${encodeURIComponent(r.number)}`} className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 dark:bg-brand-900/70 font-semibold uppercase text-brand-700 dark:text-brand-200">{r.name.charAt(0)}</span>
                                 <span className="min-w-0">
                                     <span className="block truncate text-sm font-medium capitalize">{r.name}</span>
-                                    <span className="block text-xs text-slate-500">{r.number}</span>
+                                    <span className="block text-xs text-slate-500 dark:text-slate-400">{r.number}</span>
                                 </span>
                             </Link>
                         </li>)}
-                    </ul> : <p className="text-sm text-slate-500">People you send money to will appear here.</p>}
+                    </ul> : <p className="text-sm text-slate-500 dark:text-slate-400">People you send money to will appear here.</p>}
                 </Card>
             </div>
         </div>
