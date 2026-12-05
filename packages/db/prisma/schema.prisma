@@ -13,6 +13,9 @@ model User {
   name              String?
   number            String              @unique
   password          String
+  sessionVersion    Int                 @default(0)
+  requestsMade      MoneyRequest[]      @relation(name: "RequesterRelation")
+  requestsReceived  MoneyRequest[]      @relation(name: "PayerRelation")
   OnRampTransaction OnRampTransaction[]
   Balance           Balance[]
   sentTransfers     p2pTransfer[]       @relation(name: "FromUserRelation")
@@ -31,10 +34,14 @@ model p2pTransfer {
   amount     Int
   timestamp  DateTime
   note       String?
+  requestId  String?      @unique
   fromUserId Int
   fromUser   User         @relation(name: "FromUserRelation", fields: [fromUserId], references: [id])
   toUserId   Int
   toUser     User         @relation(name: "ToUserRelation", fields: [toUserId], references: [id])
+
+  @@index([fromUserId])
+  @@index([toUserId])
 }
 
 model OnRampTransaction {
@@ -46,6 +53,8 @@ model OnRampTransaction {
   startTime DateTime
   userId    Int
   user      User         @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
 model Balance {
@@ -65,4 +74,32 @@ enum OnRampStatus {
   Success
   Failure
   Processing
+}
+
+model MoneyRequest {
+  id          Int                @id @default(autoincrement())
+  amount      Int
+  note        String?
+  status      MoneyRequestStatus @default(Pending)
+  createdAt   DateTime           @default(now())
+  requesterId Int
+  requester   User               @relation(name: "RequesterRelation", fields: [requesterId], references: [id])
+  payerId     Int
+  payer       User               @relation(name: "PayerRelation", fields: [payerId], references: [id])
+
+  @@index([requesterId])
+  @@index([payerId])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+enum MoneyRequestStatus {
+  Pending
+  Paid
+  Declined
+  Cancelled
 }

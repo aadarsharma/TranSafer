@@ -7,7 +7,7 @@ import { CashFlowChart } from "../../../components/CashFlowChart";
 import { PendingDeposits } from "../../../components/PendingDeposits";
 import { simulatorEnabled } from "../../lib/simulator";
 import { PageHeader } from "../../../components/PageHeader";
-import { getActivity, getBalance, getMonthlyFlow, getRecentRecipients, requireUser } from "../../lib/data";
+import { getActivity, getBalance, getMoneyRequests, getMonthlyFlow, getRecentRecipients, requireUser } from "../../lib/data";
 import { formatINR } from "../../lib/format";
 import type { Activity } from "../../lib/types";
 
@@ -21,6 +21,7 @@ export default async function DashboardPage() {
     const recent = activity.filter(a => a.status === "Success" && a.time.getTime() >= since);
     const pending = activity.filter(a => a.status === "Processing");
     const recipients = getRecentRecipients(activity);
+    const waiting = (await getMoneyRequests()).filter(r => r.incoming && r.status === "Pending");
 
     const stats = [
         { label: "In, last 30 days", value: formatINR(total(recent.filter(a => a.kind !== "sent"))), tone: "text-emerald-600" },
@@ -40,6 +41,9 @@ export default async function DashboardPage() {
                     <p className={`mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl ${stat.tone}`}>{stat.value}</p>
                 </Card>)}
             </div>
+            {waiting.length > 0 && <Link href="/requests" className="block rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm font-medium text-brand-800 hover:bg-brand-100">
+                {waiting.length === 1 ? "1 money request is" : `${waiting.length} money requests are`} waiting for you. Review →
+            </Link>}
             {pendingList}
             <CashFlowChart data={getMonthlyFlow(activity)} />
             <div className="grid items-start gap-6 lg:grid-cols-3">

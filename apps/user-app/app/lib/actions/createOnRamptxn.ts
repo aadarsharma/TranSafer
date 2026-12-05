@@ -1,15 +1,13 @@
 "use server";
 import { randomUUID } from "crypto";
-import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
-import { authOptions } from "../auth";
+import { currentUser } from "../session";
 import { isValidAmount } from "../amount";
 import { SUPPORTED_BANKS } from "../banks";
 import prisma from "@repo/db/client";
 
 export async function createOnRampTransactions(amount: number, provider: string) {
-    const session = await getServerSession(authOptions);
-    const userId = session?.user?.id;
+    const userId = (await currentUser())?.id;
     if (!userId) {
         return { success: false, message: "User not logged in" }
     }
@@ -21,7 +19,7 @@ export async function createOnRampTransactions(amount: number, provider: string)
     }
     await prisma.onRampTransaction.create({
         data: {
-            userId: Number(userId),
+            userId,
             amount,
             status: "Processing",
             startTime: new Date(),

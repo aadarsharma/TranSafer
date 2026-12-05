@@ -7,16 +7,20 @@
   },
   "devDependencies": {
     "prisma": "^5.12.1",
-    "tsx": "^4.19.0"
+    "tsx": "^4.23.15"
   },
   "exports": {
     "./client": "./index.ts",
-    "./settle": "./settle.ts"
+    "./settle": "./settle.ts",
+    "./transfer": "./transfer.ts",
+    "./rateLimit": "./rateLimit.ts",
+    "./expire": "./expire.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "scripts": {
-    "seed:demo": "tsx prisma/seed-demo.ts"
+    "seed:demo": "tsx prisma/seed-demo.ts",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts ../../apps/user-app/tests/*.test.ts"
   }
 }

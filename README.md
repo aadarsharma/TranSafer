@@ -2,7 +2,7 @@
 
 **Live demo: [transafer.vercel.app](https://transafer.vercel.app)**
 
-> The demo uses play money. Sign in with any unused 10-digit number to create an account, and do not enter real personal or banking details, or a password you use elsewhere. The screenshots below show fictional sample data.
+> The demo uses play money. Use "Try the demo" for a sample account, or create your own, and do not enter real personal or banking details, or a password you use elsewhere. The screenshots below show fictional sample data.
 
 TranSafer is a modern digital wallet application built with Next.js, Tailwind CSS, and TypeScript. It allows users to sign up, sign in, transfer money to other users, and add money to their wallets. Bank deposits are simulated with a dummy webhook built with Express.js; no real bank is involved.
 
@@ -11,7 +11,7 @@ TranSafer is a modern digital wallet application built with Next.js, Tailwind CS
 ### 1. Sign Up / Sign In
 ![Sign-in page](./images/screenshots/signin.png)
 
-Sign in with a phone number and password. Using an unused number creates a new account.
+Sign in with a phone number and password, or create an account. In demo mode, one click gives you a private account with sample data.
 
 ### 2. Dashboard
 ![Dashboard](./images/screenshots/dashboard.png)
@@ -32,6 +32,10 @@ Send money to another user by phone number. The recipient's name is shown for co
 ![Transactions page](./images/screenshots/transactions.png)
 
 Deposits and transfers in one list, with filters, search and CSV export.
+
+### Request Money
+
+Ask another user to pay you, pay or decline their requests, and share a QR payment code.
 
 ### 6. Profile
 ![Profile page](./images/screenshots/profile.png)
@@ -111,7 +115,7 @@ Try logging in using the following credentials:
 - Phone: 1111111111
 - Password: alice (See `seed.ts` for more details)
 
-Signing in with an unused 10-digit number creates a new account.
+New accounts are created on the sign-up page.
 
 ### 8. Start the Bank Webhook
 
@@ -121,36 +125,18 @@ Navigate to the `apps/bank-webhook` directory and run `npm run dev`. See [its RE
 
 Import the repository with the root directory set to `apps/user-app`, connect a PostgreSQL database, and set `DATABASE_URL`, `JWT_SECRET` and `NEXTAUTH_URL`. The `vercel-build` script applies migrations. `DEMO_MODE=true` lets visitors approve their own deposits, so use it only with play money. The bank webhook is not part of this deployment.
 
-## GitHub Actions
+## Tests and CI
 
-For GitHub Actions, you can set up workflows to automate tasks like testing, building, and deployment. Depending on your requirements, you can create workflows to run tests on pull requests, deploy to staging environments, or trigger deployments to production after successful tests.
+Tests for money movement need a throwaway PostgreSQL database whose name ends in `_test`:
 
-For example, you can create a workflow YAML file in your `.github/workflows` directory to define a CI/CD pipeline. Here's a basic example:
-
-```yaml
-name: CI
-
-on:
-  push:
-    branches:
-      - main
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v2
-
-    - name: Install dependencies
-      run: npm install
-
-    - name: Build
-      run: npm run build
+```bash
+createdb transafer_test
+export DATABASE_URL="postgresql://localhost:5432/transafer_test"
+npx prisma migrate deploy --schema packages/db/prisma/schema.prisma
+npm test
 ```
 
-This workflow will trigger on every push to the `main` branch, install dependencies, and run tests. You can expand this workflow to include deployment steps or additional testing suites as needed.
+GitHub Actions ([ci.yml](./.github/workflows/ci.yml)) runs the type check, tests and build on every push to `main` and on pull requests.
 
 ## Contributors
 

@@ -9,6 +9,7 @@ const LINKS: { href: string; label: string; short: string; icon: IconName }[] = 
     { href: "/dashboard", label: "Home", short: "Home", icon: "home" },
     { href: "/transfer", label: "Add money", short: "Add", icon: "plus" },
     { href: "/p2p", label: "Send money", short: "Send", icon: "send" },
+    { href: "/requests", label: "Request money", short: "Request", icon: "down" },
     { href: "/transactions", label: "Transactions", short: "History", icon: "clock" },
 ];
 
@@ -55,7 +56,7 @@ export function Navigation({ name, number }: { name: string | null; number: stri
             </div>
         </header>
 
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
             {LINKS.map(link => {
                 const active = pathname === link.href;
                 return <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined}

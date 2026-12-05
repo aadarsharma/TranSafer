@@ -1,12 +1,11 @@
-import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server";
-import { authOptions } from "../../lib/auth";
+import { currentUser } from "../../lib/session";
 
 export const GET = async () => {
-    const session = await getServerSession(authOptions);
-    if (session?.user) {
+    const user = await currentUser();
+    if (user) {
         return NextResponse.json({
-            user: session.user
+            user: { id: String(user.id), name: user.name, number: user.number }
         })
     }
     return NextResponse.json({

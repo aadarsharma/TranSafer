@@ -5,7 +5,9 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "turbo lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "test": "npm test -w packages/db",
+    "typecheck": "tsc --noEmit -p apps/user-app && tsc --noEmit -p apps/merchant-app && tsc --noEmit -p apps/bank-webhook"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

@@ -24,6 +24,7 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
     const [step, setStep] = useState<"form" | "confirm" | "done">("form");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [requestId, setRequestId] = useState("");
     const paise = parseRupees(amount);
 
     const numberError = number.length === 10 && number === ownNumber ? "You cannot send money to yourself" : undefined;
@@ -39,9 +40,11 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
             const recipient = await lookupRecipient(number);
             if (recipient.found) {
                 setRecipientName(recipient.name ?? "");
+                // One id per confirmation, reused if "Send now" has to be retried
+                setRequestId(crypto.randomUUID());
                 setStep("confirm");
             } else {
-                setError("No TranSafer account uses this number");
+                setError("limited" in recipient ? "Too many lookups. Please wait a few minutes." : "No TranSafer account uses this number");
             }
         } catch {
             setError("Could not check this number. Please try again.");
@@ -53,7 +56,7 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
         if (!paise) return;
         setLoading(true);
         try {
-            const result = await p2pTransfer(number, paise, note);
+            const result = await p2pTransfer(number, paise, note, requestId);
             if (result.success) {
                 setStep("done");
                 router.refresh();
@@ -62,9 +65,8 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
                 setStep("form");
             }
         } catch {
-            // The request may have reached the server, so do not invite a blind retry
-            setError("We could not confirm the transfer. Check your transactions before trying again.");
-            setStep("form");
+            // Staying on this step keeps the same id, so retrying cannot pay twice
+            setError("We could not confirm the transfer. It is safe to press Send now again.");
         } finally {
             setLoading(false);
         }
@@ -96,8 +98,9 @@ export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }:
                 {note.trim() && <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Note</dt><dd className="break-all font-medium">{note.trim()}</dd></div>}
                 <div className="flex justify-between py-3"><dt className="text-slate-500">Balance after</dt><dd className="font-medium tabular-nums">{formatINR(balance - (paise ?? 0))}</dd></div>
             </dl>
+            {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             <div className="mt-5 grid grid-cols-2 gap-3">
-                <Button variant="secondary" disabled={loading} onClick={() => setStep("form")}>Back</Button>
+                <Button variant="secondary" disabled={loading} onClick={() => { setError(""); setStep("form"); }}>Back</Button>
                 <Button loading={loading} onClick={send}>Send now</Button>
             </div>
         </Card>

@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { after, beforeEach, test } from "node:test";
+import db from "../index";
+import { expireDeposits } from "../expire";
+import { allow } from "../rateLimit";
+import { settleDeposit } from "../settle";
+import { payRequest, transferMoney } from "../transfer";
+
+// These tests erase data, so they refuse to run against anything but a test database
+if (!/_test(\?|$)/.test(process.env.DATABASE_URL ?? "")) {
+    throw new Error("Set DATABASE_URL to a database whose name ends in _test");
+}
+
+async function user(number: string, amount: number) {
+    return (await db.user.create({ data: { number, password: "x", Balance: { create: { amount, locked: 0 } } } })).id;
+}
+const balance = async (userId: number) => (await db.balance.findUniqueOrThrow({ where: { userId } })).amount;
+const deposit = (userId: number, token: string, startTime = new Date()) =>
+    db.onRampTransaction.create({ data: { userId, token, startTime, amount: 500, status: "Processing", provider: "HDFC Bank" } });
+
+beforeEach(async () => {
+    await db.$transaction([db.moneyRequest.deleteMany(), db.p2pTransfer.deleteMany(), db.onRampTransaction.deleteMany(), db.balance.deleteMany(), db.user.deleteMany(), db.rateLimit.deleteMany()]);
+});
+after(() => db.$disconnect());
+
+test("moves money and records the transfer", async () => {
+    const a = await user("a", 1000), b = await user("b", 0);
+    assert.equal(await transferMoney(db, { fromId: a, toId: b, amount: 400 }), "sent");
+    assert.deepEqual([await balance(a), await balance(b)], [600, 400]);
+    assert.equal(await db.p2pTransfer.count(), 1);
+});
+
+test("rejects negative, zero, fractional, self and oversized transfers", async () => {
+    const a = await user("a", 1000), b = await user("b", 1000);
+    for (const amount of [-500, 0, 1.5]) assert.equal(await transferMoney(db, { fromId: a, toId: b, amount }), "unavailable");
+    assert.equal(await transferMoney(db, { fromId: a, toId: a, amount: 10 }), "unavailable");
+    assert.equal(await transferMoney(db, { fromId: a, toId: b, amount: 1001 }), "insufficient");
+    assert.deepEqual([await balance(a), await balance(b)], [1000, 1000]);
+});
+
+test("concurrent transfers cannot overspend", async () => {
+    const a = await user("a", 1000), b = await user("b", 0);
+    const results = await Promise.all([1, 2, 3].map(() => transferMoney(db, { fromId: a, toId: b, amount: 700 })));
+    assert.equal(results.filter(r => r === "sent").length, 1);
+    assert.deepEqual([await balance(a), await balance(b)], [300, 700]);
+});
+
+test("a repeated request id sends only once", async () => {
+    const a = await user("a", 1000), b = await user("b", 0);
+    const results = await Promise.all([1, 2].map(() => transferMoney(db, { fromId: a, toId: b, amount: 100, requestId: "same" })));
+    assert.deepEqual(results.sort(), ["duplicate", "sent"]);
+    assert.equal(await balance(b), 100);
+});
+
+test("a deposit is credited once", async () => {
+    const a = await user("a", 0);
+    await deposit(a, "t");
+    const results = await Promise.all([1, 2, 3].map(() => settleDeposit(db, "t", "Success")));
+    assert.equal(results.filter(Boolean).length, 1);
+    assert.equal(await balance(a), 500);
+});
+
+test("old deposits expire and cannot be credited", async () => {
+    const a = await user("a", 0);
+    await deposit(a, "old", new Date(Date.now() - 25 * 60 * 60 * 1000));
+    assert.equal(await settleDeposit(db, "old", "Success"), false);
+    assert.equal((await expireDeposits(db, a)).count, 1);
+    assert.equal(await balance(a), 0);
+});
+
+test("a money request is paid once, only by its payer, and survives a failed payment", async () => {
+    const requester = await user("a", 0), payer = await user("b", 100), stranger = await user("c", 1000);
+    const { id } = await db.moneyRequest.create({ data: { requesterId: requester, payerId: payer, amount: 300 } });
+    assert.equal(await payRequest(db, id, stranger), "unavailable");
+    assert.equal(await payRequest(db, id, payer), "insufficient");
+    assert.equal((await db.moneyRequest.findUniqueOrThrow({ where: { id } })).status, "Pending");
+    await db.balance.update({ where: { userId: payer }, data: { amount: 1000 } });
+    const results = await Promise.all([payRequest(db, id, payer), payRequest(db, id, payer)]);
+    assert.deepEqual(results.sort(), ["sent", "unavailable"]);
+    assert.deepEqual([await balance(payer), await balance(requester)], [700, 300]);
+});
+
+test("rate limit blocks after the allowance and resets", async () => {
+    const results = [];
+    for (let i = 0; i < 4; i++) results.push(await allow(db, "k", 3, 60));
+    assert.deepEqual(results, [true, true, true, false]);
+    await db.rateLimit.update({ where: { key: "k" }, data: { resetAt: new Date(Date.now() - 1000) } });
+    assert.equal(await allow(db, "k", 3, 60), true);
+});

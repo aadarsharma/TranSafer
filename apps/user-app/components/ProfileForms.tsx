@@ -1,5 +1,6 @@
 "use client"
 import { FormEvent, useState } from "react";
+import { signOut } from "next-auth/react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { TextInput } from "@repo/ui/textinput";
@@ -41,11 +42,12 @@ export function NameForm({ initialName }: { initialName: string }) {
 export function PasswordForm() {
     const [current, setCurrent] = useState("");
     const [next, setNext] = useState("");
-    const { loading, result, submit } = useSubmit(() => changePassword(current, next), () => { setCurrent(""); setNext(""); });
+    const { loading, result, submit } = useSubmit(() => changePassword(current, next), // Every session, including this one, ends when the password changes
+        () => { signOut({ callbackUrl: "/signin" }); });
     return <Card title="Change password">
         <form onSubmit={submit} className="space-y-4">
             <TextInput label="Current password" type="password" autoComplete="current-password" value={current} onChange={setCurrent} />
-            <TextInput label="New password" type="password" autoComplete="new-password" value={next} onChange={setNext} hint="At least 8 characters" />
+            <TextInput label="New password" type="password" autoComplete="new-password" value={next} onChange={setNext} hint="At least 8 characters. You will be signed out everywhere." />
             <Result result={result} />
             <Button type="submit" loading={loading} disabled={!current || next.length < 8}>Change password</Button>
         </form>

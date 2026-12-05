@@ -2,7 +2,8 @@
 import prisma from "@repo/db/client";
 import bcrypt from "bcrypt";
 import { revalidatePath } from "next/cache";
-import { requireUser } from "../data";
+import { limit, TOO_MANY } from "../limit";
+import { requireUser } from "../session";
 
 export async function updateName(name: string) {
     const user = await requireUser();
@@ -20,10 +21,13 @@ export async function changePassword(current: string, next: string) {
     if (typeof current !== "string" || typeof next !== "string" || next.length < 8 || next.length > 72) {
         return { success: false, message: "The new password needs 8 to 72 characters" }
     }
+    if (!(await limit(`password:${user.id}`, 5, 900))) {
+        return { success: false, message: TOO_MANY }
+    }
     const record = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { password: true } });
     if (!(await bcrypt.compare(current, record.password))) {
         return { success: false, message: "Current password is incorrect" }
     }
-    await prisma.user.update({ where: { id: user.id }, data: { password: await bcrypt.hash(next, 10) } });
+    await prisma.user.update({ where: { id: user.id }, data: { password: await bcrypt.hash(next, 10), sessionVersion: { increment: 1 } } });
     return { success: true, message: "Password changed" }
 }

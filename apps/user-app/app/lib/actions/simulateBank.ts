@@ -2,7 +2,7 @@
 import prisma from "@repo/db/client";
 import { settleDeposit } from "@repo/db/settle";
 import { revalidatePath } from "next/cache";
-import { requireUser } from "../data";
+import { requireUser } from "../session";
 import { simulatorEnabled } from "../simulator";
 
 export async function simulateBank(depositId: number, outcome: "Success" | "Failure") {

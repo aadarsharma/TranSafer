@@ -1,14 +1,14 @@
 "use server"
-import { getServerSession } from "next-auth";
-import { revalidatePath } from "next/cache";
-import { authOptions } from "../auth";
-import { isValidAmount } from "../amount";
 import prisma from "@repo/db/client";
+import { transferMoney } from "@repo/db/transfer";
+import { revalidatePath } from "next/cache";
+import { isValidAmount } from "../amount";
+import { limit, TOO_MANY } from "../limit";
+import { currentUser } from "../session";
 
-export async function p2pTransfer(to: string, amount: number, note = "") {
-    const session = await getServerSession(authOptions);
-    const from = Number(session?.user?.id);
-    if (!from) {
+export async function p2pTransfer(to: string, amount: number, note = "", requestId = "") {
+    const user = await currentUser();
+    if (!user) {
         return { success: false, message: "User not logged in" }
     }
     if (!isValidAmount(amount)) {
@@ -20,49 +20,34 @@ export async function p2pTransfer(to: string, amount: number, note = "") {
     if (typeof note !== "string" || note.length > 60) {
         return { success: false, message: "Keep the note under 60 characters" }
     }
-    const toUser = await prisma.user.findUnique({
-        where: { number: to.trim() }
-    });
+    if (typeof requestId !== "string" || requestId.length > 64) {
+        return { success: false, message: "Invalid request" }
+    }
+    if (!(await limit(`send:${user.id}`, 20, 600))) {
+        return { success: false, message: TOO_MANY }
+    }
+    const toUser = await prisma.user.findUnique({ where: { number: to.trim() } });
     if (!toUser) {
         return { success: false, message: "User not found" }
     }
-    if (toUser.id === from) {
+    if (toUser.id === user.id) {
         return { success: false, message: "You cannot send money to yourself" }
     }
 
     try {
-        const sent = await prisma.$transaction(async (tx) => {
-            // Lock both rows in a fixed order so opposite transfers cannot deadlock
-            await tx.$queryRaw`SELECT * FROM "Balance" WHERE "userId" IN (${from}, ${toUser.id}) ORDER BY "userId" FOR UPDATE`;
-
-            // Debit only if the balance still covers the amount
-            const debit = await tx.balance.updateMany({
-                where: { userId: from, amount: { gte: amount } },
-                data: { amount: { decrement: amount } },
-            });
-            if (debit.count === 0) {
-                return false;
-            }
-
-            await tx.balance.upsert({
-                where: { userId: toUser.id },
-                update: { amount: { increment: amount } },
-                create: { userId: toUser.id, amount, locked: 0 },
-            });
-
-            await tx.p2pTransfer.create({
-                data: {
-                    fromUserId: from,
-                    toUserId: toUser.id,
-                    amount,
-                    note: note.trim() || null,
-                    timestamp: new Date()
-                }
-            });
-            return true;
+        const result = await transferMoney(prisma, {
+            fromId: user.id,
+            toId: toUser.id,
+            amount,
+            note: note.trim(),
+            // Scoped to the sender so one user's ids cannot collide with another's
+            requestId: requestId ? `${user.id}:${requestId}` : null
         });
-        if (!sent) {
+        if (result === "insufficient") {
             return { success: false, message: "Insufficient funds" }
+        }
+        if (result === "unavailable") {
+            return { success: false, message: "Transfer not possible" }
         }
     } catch (e) {
         console.error(e);

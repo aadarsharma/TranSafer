@@ -1,20 +1,9 @@
 import prisma from "@repo/db/client";
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
-import { cache } from "react";
-import { authOptions } from "./auth";
+import { expireDeposits } from "@repo/db/expire";
+import { requireUser } from "./session";
 import type { Activity } from "./types";
 
-export const requireUser = cache(async () => {
-    const session = await getServerSession(authOptions);
-    const id = Number(session?.user?.id);
-    // Read from the database so profile edits show up without signing in again
-    const user = id ? await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, number: true } }) : null;
-    if (!user) {
-        redirect("/signin");
-    }
-    return user;
-});
+export { requireUser };
 
 export async function getBalance() {
     const { id } = await requireUser();
@@ -29,6 +18,7 @@ export async function getBalance() {
 
 export async function getDeposits(): Promise<Activity[]> {
     const { id } = await requireUser();
+    await expireDeposits(prisma, id);
     const txns = await prisma.onRampTransaction.findMany({
         where: { userId: id },
         orderBy: { startTime: "desc" }
@@ -100,5 +90,21 @@ export function getMonthlyFlow(activity: Activity[], months = 6) {
             moneyIn: sum(false),
             moneyOut: sum(true)
         }
+    });
+}
+
+export async function getMoneyRequests() {
+    const { id } = await requireUser();
+    const person = { select: { name: true, number: true } };
+    const requests = await prisma.moneyRequest.findMany({
+        where: { OR: [{ requesterId: id }, { payerId: id }] },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { requester: person, payer: person }
+    });
+    return requests.map(r => {
+        const incoming = r.payerId === id;
+        const other = incoming ? r.requester : r.payer;
+        return { id: r.id, incoming, amount: r.amount, note: r.note, status: r.status, time: r.createdAt, party: other.name || other.number, number: other.number }
     });
 }
