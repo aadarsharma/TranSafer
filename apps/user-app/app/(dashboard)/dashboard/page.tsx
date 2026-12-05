@@ -1,64 +1,65 @@
-import prisma from "@repo/db/client";
-import { AddMoney } from "../../../components/AddMoneyCard";
-import { BalanceCard } from "../../../components/BalanceCard";
-import { OnRampTransactions } from "../../../components/OnRampTransactions";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../../lib/auth";
-import Image from 'next/image'
-import profilePic from '/Users/aadarshsharma/Desktop/home-pay-friends-right.webp'
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Card } from "@repo/ui/card";
+import { ActivityList } from "../../../components/ActivityList";
+import { BalancePanel } from "../../../components/BalancePanel";
+import { CashFlowChart } from "../../../components/CashFlowChart";
+import { PendingDeposits } from "../../../components/PendingDeposits";
+import { simulatorEnabled } from "../../lib/simulator";
+import { PageHeader } from "../../../components/PageHeader";
+import { getActivity, getBalance, getMonthlyFlow, getRecentRecipients, requireUser } from "../../lib/data";
+import { formatINR } from "../../lib/format";
+import type { Activity } from "../../lib/types";
 
-async function getBalance() {
-    const session = await getServerSession(authOptions);
-    const balance = await prisma.balance.findFirst({
-        where: {
-            userId: Number(session?.user?.id)
-        }
-    });
-    return {
-        amount: balance?.amount || 0,
-        locked: balance?.locked || 0
-    }
-}
+export const metadata: Metadata = { title: "Home" };
 
-async function getOnRampTransactions() {
-    const session = await getServerSession(authOptions);
-    const txns = await prisma.onRampTransaction.findMany({
-        where: {
-            userId: Number(session?.user?.id)
-        }
-    });
-    return txns.map(t => ({
-        time: t.startTime,
-        amount: t.amount,
-        status: t.status,
-        provider: t.provider
-    }))
-}
+const total = (items: Activity[]) => items.reduce((sum, item) => sum + item.amount, 0);
 
-export default async function() {
+export default async function DashboardPage() {
+    const [user, balance, activity] = await Promise.all([requireUser(), getBalance(), getActivity()]);
+    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recent = activity.filter(a => a.status === "Success" && a.time.getTime() >= since);
+    const pending = activity.filter(a => a.status === "Processing");
+    const recipients = getRecentRecipients(activity);
 
-    return <div className="w-screen">
-        <div className="text-4xl text-[#6a51a6] pt-8 mb-8 font-bold">
-            Dashboard
-        </div>
-        <div className="font-bold text-2xl pt-2 mb-12 font-sans">
-            Hi, welcome to your dashboard!
-        </div>
-        <div>
-            <div className="text-2xl mb-4">Pay friends</div>
-            <div className="grid grid-cols-1 md:grid-cols-2"> 
-                <div className="font-sans">
-                    Transafer provides a seamless way for users 
-                    to add funds to their digital wallet and make peer-to-peer transfers. 
-                    Leveraging the Bank API, users can securely link their bank accounts to the wallet, 
-                    enabling quick and convenient fund transfers. Whether sending money to friends, family, 
-                    or splitting bills, our platform simplifies the process with easy-to-use interfaces and robust
-                    security measures. With a focus on user experience and reliability, we aim to redefine how people
-                    manage and transfer their funds digitally.
-                </div>
+    const stats = [
+        { label: "In, last 30 days", value: formatINR(total(recent.filter(a => a.kind !== "sent"))), tone: "text-emerald-600" },
+        { label: "Out, last 30 days", value: formatINR(total(recent.filter(a => a.kind === "sent"))), tone: "text-slate-900" },
+        { label: `Pending deposits (${pending.length})`, value: formatINR(total(pending)), tone: pending.length ? "text-amber-600" : "text-slate-900" },
+    ];
+
+    const pendingList = simulatorEnabled() && <PendingDeposits deposits={pending.map(p => ({ id: p.id, amount: p.amount, bank: p.party, time: p.time }))} />;
+
+    return <>
+        <PageHeader title={user.name ? `Hi, ${user.name.charAt(0).toUpperCase()}${user.name.slice(1)}` : "Welcome"} subtitle="Here is what is happening in your wallet." />
+        <div className="space-y-6">
+            <BalancePanel amount={balance.amount} locked={balance.locked} actions />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                {stats.map(stat => <Card key={stat.label} className="last:col-span-2 sm:last:col-span-1">
+                    <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+                    <p className={`mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl ${stat.tone}`}>{stat.value}</p>
+                </Card>)}
+            </div>
+            {pendingList}
+            <CashFlowChart data={getMonthlyFlow(activity)} />
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+                <Card title="Recent activity" className="lg:col-span-2" action={<Link href="/transactions" className="text-sm font-medium text-brand-600 hover:underline">View all</Link>}>
+                    <ActivityList items={activity.slice(0, 5)} />
+                </Card>
+                <Card title="Pay again">
+                    {recipients.length ? <ul className="space-y-1">
+                        {recipients.map(r => <li key={r.number}>
+                            <Link href={`/p2p?to=${encodeURIComponent(r.number)}`} className="-mx-2 flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50">
+                                <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 font-semibold uppercase text-brand-700">{r.name.charAt(0)}</span>
+                                <span className="min-w-0">
+                                    <span className="block truncate text-sm font-medium capitalize">{r.name}</span>
+                                    <span className="block text-xs text-slate-500">{r.number}</span>
+                                </span>
+                            </Link>
+                        </li>)}
+                    </ul> : <p className="text-sm text-slate-500">People you send money to will appear here.</p>}
+                </Card>
             </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 p-4">
-        </div>
-    </div>
+    </>
 }

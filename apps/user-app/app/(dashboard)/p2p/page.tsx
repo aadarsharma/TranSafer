@@ -1,39 +1,23 @@
-import { SendCard } from "../../../components/SendCard";
-import prisma from "@repo/db/client";
-import { OnRampTransactions } from "../../../components/OnRampTransactions";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../../lib/auth";
+import type { Metadata } from "next";
+import { Card } from "@repo/ui/card";
+import { ActivityList } from "../../../components/ActivityList";
+import { PageHeader } from "../../../components/PageHeader";
+import { SendMoneyForm } from "../../../components/SendMoneyForm";
+import { getBalance, getRecentRecipients, getTransfers, requireUser } from "../../lib/data";
 
+export const metadata: Metadata = { title: "Send money" };
 
-async function getOnRampTransactions() {
-    const session = await getServerSession(authOptions);
-    const txns = await prisma.onRampTransaction.findMany({
-        where: {
-            userId: Number(session?.user?.id)
-        }
-    });
-    return txns.map(t => ({
-        time: t.startTime,
-        amount: t.amount,
-        status: t.status,
-        provider: t.provider
-    }))
-}
+export default async function P2PPage({ searchParams }: { searchParams: { to?: string | string[] } }) {
+    const [user, balance, transfers] = await Promise.all([requireUser(), getBalance(), getTransfers()]);
+    const to = typeof searchParams.to === "string" ? searchParams.to.replace(/\D/g, "").slice(0, 10) : "";
 
-export default async function() {
-    const transactions = await getOnRampTransactions();
-
-    return <div className="w-screen">
-        <div className="text-4xl text-[#6a51a6] pt-8 mb-8 font-bold">
-            P2P Transfer
+    return <>
+        <PageHeader title="Send money" subtitle="Instant transfers to any Transafer user." />
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+            <SendMoneyForm key={to} balance={balance.amount} ownNumber={user.number} recipients={getRecentRecipients(transfers)} initialNumber={to} />
+            <Card title="Recent transfers">
+                <ActivityList items={transfers.slice(0, 6)} empty="No transfers yet" />
+            </Card>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 p-4">
-            <div className="pt-4">
-                <SendCard />
-            </div>
-            <div className="pt-4">
-                <OnRampTransactions transactions={transactions} />
-            </div>
-        </div>
-    </div>
+    </>
 }

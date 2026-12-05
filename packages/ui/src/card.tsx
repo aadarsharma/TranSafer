@@ -2,19 +2,24 @@ import React from "react";
 
 export function Card({
   title,
+  action,
+  className = "",
   children,
 }: {
-  title: string;
+  title?: string;
+  action?: React.ReactNode;
+  className?: string;
   children?: React.ReactNode;
 }): JSX.Element {
   return (
-    <div
-      className="border p-6 bg-white rounded-xl bg-[#ededed]"
-    >
-      <h1 className="text-xl border-b pb-2">
-        {title}
-      </h1>
-      <p>{children}</p>
-    </div>
+    <section className={`rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card sm:p-6 ${className}`}>
+      {(title || action) && (
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
   );
 }

@@ -1,0 +1,125 @@
+"use client"
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
+import { TextInput } from "@repo/ui/textinput";
+import { lookupRecipient } from "../app/lib/actions/lookupRecipient";
+import { p2pTransfer } from "../app/lib/actions/p2pTransfer";
+import { formatINR, parseRupees } from "../app/lib/format";
+import { AmountField } from "./AmountField";
+import { Icon } from "./Icons";
+
+export function SendMoneyForm({ balance, ownNumber, recipients, initialNumber }: {
+    balance: number;
+    ownNumber: string;
+    recipients: { number: string; name: string }[];
+    initialNumber: string;
+}) {
+    const router = useRouter();
+    const [number, setNumber] = useState(initialNumber);
+    const [amount, setAmount] = useState("");
+    const [note, setNote] = useState("");
+    const [recipientName, setRecipientName] = useState("");
+    const [step, setStep] = useState<"form" | "confirm" | "done">("form");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const paise = parseRupees(amount);
+
+    const numberError = number.length === 10 && number === ownNumber ? "You cannot send money to yourself" : undefined;
+    const amountError = paise && paise > balance ? "This is more than your available balance" : undefined;
+    const ready = number.length === 10 && paise !== null && !numberError && !amountError;
+
+    async function review(e: FormEvent) {
+        e.preventDefault();
+        if (!ready) return;
+        setError("");
+        setLoading(true);
+        try {
+            const recipient = await lookupRecipient(number);
+            if (recipient.found) {
+                setRecipientName(recipient.name ?? "");
+                setStep("confirm");
+            } else {
+                setError("No Transafer account uses this number");
+            }
+        } catch {
+            setError("Could not check this number. Please try again.");
+        }
+        setLoading(false);
+    }
+
+    async function send() {
+        if (!paise) return;
+        setLoading(true);
+        try {
+            const result = await p2pTransfer(number, paise, note);
+            if (result.success) {
+                setStep("done");
+                router.refresh();
+            } else {
+                setError(result.message);
+                setStep("form");
+            }
+        } catch {
+            // The request may have reached the server, so do not invite a blind retry
+            setError("We could not confirm the transfer. Check your transactions before trying again.");
+            setStep("form");
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function reset() {
+        setNumber("");
+        setAmount("");
+        setNote("");
+        setStep("form");
+    }
+
+    if (step === "done") {
+        return <Card>
+            <div role="status" className="flex flex-col items-center py-6 text-center">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="check" className="h-8 w-8" /></span>
+                <p className="mt-4 text-3xl font-bold tabular-nums">{formatINR(paise ?? 0)}</p>
+                <p className="mt-1 text-sm text-slate-500">Sent to <span className="capitalize">{recipientName || number}</span></p>
+                <Button onClick={reset} className="mt-6 w-full">Send another</Button>
+            </div>
+        </Card>
+    }
+
+    if (step === "confirm") {
+        return <Card title="Confirm transfer">
+            <dl className="divide-y divide-slate-100 text-sm">
+                <div className="flex justify-between py-3"><dt className="text-slate-500">To</dt><dd className="text-right"><span className="block font-medium capitalize">{recipientName || "Transafer user"}</span><span className="text-slate-500">{number}</span></dd></div>
+                <div className="flex justify-between py-3"><dt className="text-slate-500">Amount</dt><dd className="font-semibold tabular-nums">{formatINR(paise ?? 0)}</dd></div>
+                {note.trim() && <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Note</dt><dd className="break-all font-medium">{note.trim()}</dd></div>}
+                <div className="flex justify-between py-3"><dt className="text-slate-500">Balance after</dt><dd className="font-medium tabular-nums">{formatINR(balance - (paise ?? 0))}</dd></div>
+            </dl>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+                <Button variant="secondary" disabled={loading} onClick={() => setStep("form")}>Back</Button>
+                <Button loading={loading} onClick={send}>Send now</Button>
+            </div>
+        </Card>
+    }
+
+    return <Card title="Send to a phone number">
+        <form onSubmit={review} className="space-y-5">
+            {recipients.length > 0 && <div>
+                <p className="mb-2 text-sm font-medium text-slate-700">Recent</p>
+                <div className="flex gap-4 overflow-x-auto p-1">
+                    {recipients.map(r => <button key={r.number} type="button" onClick={() => setNumber(r.number)} aria-pressed={number === r.number} className="flex w-16 shrink-0 flex-col items-center gap-1">
+                        <span className={`grid h-12 w-12 place-items-center rounded-full font-semibold uppercase ${number === r.number ? "bg-brand-600 text-white" : "bg-brand-100 text-brand-700"}`}>{r.name.charAt(0)}</span>
+                        <span className="w-full truncate text-xs capitalize text-slate-600">{r.name}</span>
+                    </button>)}
+                </div>
+            </div>}
+            <TextInput label="Phone number" placeholder="10-digit number" inputMode="numeric" autoComplete="off" maxLength={10} value={number} error={numberError}
+                onChange={v => { setNumber(v.replace(/\D/g, "")); setError(""); }} />
+            <AmountField value={amount} error={amountError} hint={`Available: ${formatINR(balance)}`} onChange={v => { setAmount(v); setError(""); }} />
+            <TextInput label="Note (optional)" placeholder="What is it for?" maxLength={60} value={note} onChange={setNote} />
+            {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+            <Button type="submit" disabled={!ready} loading={loading} className="w-full">Continue</Button>
+        </form>
+    </Card>
+}

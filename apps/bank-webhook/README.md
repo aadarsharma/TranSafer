@@ -1,5 +1,7 @@
 # Working of the Dummy Endpoints
 
+For local development you can also approve or decline pending deposits inside the app: set `ENABLE_BANK_SIMULATOR=true` in `apps/user-app/.env`. The buttons never appear in production builds.
+
 ### 1. Adding Money
 ![Adding 100](./bank-webhook-images/5.png)
 - **Select Bank and Amount:** Choose the bank from which you want to add money and specify the amount you wish to add.
@@ -19,7 +21,14 @@
 
 ### 5. Postman
 ![Authorising the request](./bank-webhook-images/10.png)
-- **Authorize Request:** Provide the required information, including user_identifier, token, and amount, to authorize the request.
+- **Authorize Request:** Send a `POST` to `http://localhost:3003/hdfcWebhook` with an `x-webhook-secret` header matching `HDFC_WEBHOOK_SECRET`. The user_identifier, token and amount (rupees x 100) must match a transaction that is still processing.
+
+```bash
+curl -X POST http://localhost:3003/hdfcWebhook \
+  -H "Content-Type: application/json" \
+  -H "x-webhook-secret: <your secret>" \
+  -d '{"token": "<token>", "user_identifier": 1, "amount": 10000}'
+```
 - **Transaction Confirmation:** After authorizing the request, you will receive a "captured" message, indicating that the transaction has been successfully processed.
 
 ### 6. Transaction Confirmation

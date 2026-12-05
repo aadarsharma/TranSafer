@@ -35,10 +35,10 @@ Transafer is a modern digital wallet application built with Next.js, Tailwind CS
 -  **Description:** The system architecture of the Transafer digital wallet application consists of several key components that work together to provide a seamless and secure user experience.
 
 - **Frontend (Next.js):** The frontend of the application is built using Next.js, a React framework. It provides the user interface for interacting with the application, including sign-in, sign-up, dashboard, transfer page, transactions page, and P2P transfer page.
-- **Backend (Express.js):** The backend of the application is implemented using Express.js, a Node.js framework. It provides the business logic and data management for the application, including handling user authentication, processing transactions, and interacting with the database.
+- **Backend (Next.js):** Authentication (NextAuth) and transfers (server actions) run inside the Next.js user app.
+- **Bank Webhook (Express.js):** A small Express server receives the bank's confirmation and credits the wallet.
 - **Database (PostgreSQL):** The application uses PostgreSQL as the database to store user data, transaction history, and other relevant information. PostgreSQL provides a reliable and scalable solution for managing the application's data.
 - **Prisma:** Prisma is used as the ORM (Object-Relational Mapping) tool to interact with the PostgreSQL database. It simplifies database access and management, allowing for efficient querying and data manipulation.
-- **Middleware:** Middleware functions are used in Express.js to handle common tasks such as logging, error handling, and request processing. Middleware helps to streamline the application's workflow and improve its performance and reliability.
 - **Dummy Endpoints:** Express.js is used to create dummy endpoints that simulate how banks add money to the digital wallet. These endpoints are used for testing and demonstration purposes only and do not interact with real banking systems.
 - **Monorepo:** The application is structured as a monorepo, allowing for the management of multiple packages or modules within a single repository. This helps to organize the codebase and streamline the development process.
 Overall, the system architecture of the Transafer digital wallet application is designed to be scalable, secure, and efficient, providing users with a seamless and reliable platform for managing their finances online.
@@ -67,7 +67,7 @@ docker run -e POSTGRES_PASSWORD=mysecretpassword -d -p 5432:5432 postgres
 
 ### 4. Copy and Update Environment Variables
 
-Copy over all `.env.example` files to `.env` and update the `.env` files with the correct database URL.
+Copy each `.env.example` file to `.env` in the same directory. Set the database URL in `packages/db/.env`, and replace the placeholder secrets with long random strings.
 
 ### 5. Run Prisma Migrations
 
@@ -77,6 +77,12 @@ Navigate to the `packages/db` directory and run the following commands:
 npx prisma migrate dev
 npx prisma db seed
 ```
+
+If the client was not generated automatically, run `npx prisma generate`.
+
+### Optional: Demo Data
+
+From `packages/db`, run `npm run seed:demo` to add fictional users and about six months of activity. Their password is `demo123`.
 
 ### 6. Start the User App
 
@@ -92,6 +98,12 @@ Try logging in using the following credentials:
 
 - Phone: 1111111111
 - Password: alice (See `seed.ts` for more details)
+
+Signing in with an unused 10-digit number creates a new account.
+
+### 8. Start the Bank Webhook
+
+Navigate to the `apps/bank-webhook` directory and run `npm run dev`. See [its README](./apps/bank-webhook/README.md) for how to confirm a deposit.
 
 ## GitHub Actions
 
@@ -118,8 +130,8 @@ jobs:
     - name: Install dependencies
       run: npm install
 
-    - name: Run tests
-      run: npm test
+    - name: Build
+      run: npm run build
 ```
 
 This workflow will trigger on every push to the `main` branch, install dependencies, and run tests. You can expand this workflow to include deployment steps or additional testing suites as needed.

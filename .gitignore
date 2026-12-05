@@ -1,1 +1,14 @@
 node_modules
+
+# Build output
+.next/
+.turbo/
+dist/
+*.tsbuildinfo
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+.DS_Store
