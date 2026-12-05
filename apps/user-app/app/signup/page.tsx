@@ -8,8 +8,8 @@ import { demoMode } from "../lib/simulator";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default async function SignUpPage({ searchParams }: { searchParams: { next?: string } }) {
-    const next = safeNext(searchParams.next);
+export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+    const next = safeNext((await searchParams).next);
     if (await currentUser()) {
         redirect(next);
     }

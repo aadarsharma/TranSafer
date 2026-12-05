@@ -10,7 +10,7 @@ export function Card({
   action?: React.ReactNode;
   className?: string;
   children?: React.ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <section className={`rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-card sm:p-6 ${className}`}>
       {(title || action) && (

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
+import { cleanupDemoAccounts } from "../demoCleanup";
 import db from "../index";
 import { hashPin, verifyPin } from "../pin";
 import { expireDeposits } from "../expire";
@@ -98,4 +99,33 @@ test("transaction PIN locks after repeated wrong guesses and resets on success",
     const guesses = await Promise.all(Array.from({ length: 8 }, () => verifyPin(db, a, "0000")));
     assert.equal(guesses.filter(r => r === "wrong").length, 5);
     assert.equal(await verifyPin(db, a, "4821"), "locked");
+});
+
+test("demo and real accounts cannot exchange money", async () => {
+    const real = await user("a", 1000), demo = await user("2000000001", 1000);
+    await db.user.update({ where: { id: demo }, data: { isDemo: true } });
+    assert.equal(await transferMoney(db, { fromId: real, toId: demo, amount: 10 }), "unavailable");
+    assert.equal(await transferMoney(db, { fromId: demo, toId: real, amount: 10 }), "unavailable");
+});
+
+test("cleanup removes only old demo visitors that never dealt with real users", async () => {
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    const make = async (number: string, isDemo: boolean, createdAt: Date) => {
+        const id = await user(number, 1000);
+        await db.user.update({ where: { id }, data: { isDemo, createdAt } });
+        return id;
+    };
+    const contact = await make("1000000001", true, old);
+    const expired = await make("2000000001", true, old);
+    await make("2000000002", true, new Date());
+    await make("2222222222", false, old);
+    const mixed = await make("2000000003", true, old);
+    const real = await make("9000000001", false, old);
+    await db.p2pTransfer.create({ data: { fromUserId: mixed, toUserId: real, amount: 1, timestamp: old } });
+    await transferMoney(db, { fromId: expired, toId: contact, amount: 5 });
+    await deposit(expired, "demo-t");
+
+    assert.equal(await cleanupDemoAccounts(db), 1);
+    const left = (await db.user.findMany({ select: { number: true } })).map(u => u.number).sort();
+    assert.deepEqual(left, ["1000000001", "2000000002", "2000000003", "2222222222", "9000000001"]);
 });

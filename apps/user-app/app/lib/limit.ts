@@ -7,4 +7,4 @@ export const TOO_MANY = "Too many attempts. Please wait a few minutes and try ag
 export const limit = (key: string, max: number, windowSeconds: number) => allow(prisma, key, max, windowSeconds);
 
 // Vercel sets this header itself; when self-hosting, set it at a trusted proxy
-export const clientIp = () => headers().get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+export const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";

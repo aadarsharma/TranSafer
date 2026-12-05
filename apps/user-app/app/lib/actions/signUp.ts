@@ -14,7 +14,7 @@ export async function signUp(name: string, phone: string, password: string) {
     if (typeof password !== "string" || password.length < 8 || password.length > 72) {
         return { success: false, message: "The password needs 8 to 72 characters" }
     }
-    if (!(await limit(`signup:${clientIp()}`, 5, 3600))) {
+    if (!(await limit(`signup:${await clientIp()}`, 5, 3600))) {
         return { success: false, message: TOO_MANY }
     }
     if (await prisma.user.findUnique({ where: { number: phone }, select: { id: true } })) {

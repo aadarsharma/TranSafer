@@ -11,8 +11,9 @@ if (!secret) {
 }
 
 function isFromBank(received: string | undefined) {
-    const a = Buffer.from(received ?? "");
-    const b = Buffer.from(secret as string);
+    const encoder = new TextEncoder();
+    const a = encoder.encode(received ?? "");
+    const b = encoder.encode(secret as string);
     return a.length === b.length && timingSafeEqual(a, b);
 }
 

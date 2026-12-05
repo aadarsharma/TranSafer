@@ -11,7 +11,7 @@ TranSafer is a modern digital wallet application built with Next.js, Tailwind CS
 ### 1. Sign Up / Sign In
 ![Sign-in page](./images/screenshots/signin.png)
 
-Sign in with a phone number and password, or create an account. In demo mode, one click gives you a private account with sample data.
+Sign in with a phone number and password, or create an account. In demo mode, one click gives you a private account with sample data. Demo accounts can only pay each other and the sample contacts, and are deleted after a day.
 
 ### 2. Dashboard
 ![Dashboard](./images/screenshots/dashboard.png)

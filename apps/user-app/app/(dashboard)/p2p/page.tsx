@@ -7,9 +7,10 @@ import { getBalance, getPinStatus, getRecentRecipients, getTransfers, requireUse
 
 export const metadata: Metadata = { title: "Send money" };
 
-export default async function P2PPage({ searchParams }: { searchParams: { to?: string | string[] } }) {
+export default async function P2PPage({ searchParams }: { searchParams: Promise<{ to?: string | string[] }> }) {
     const [user, balance, transfers, pin] = await Promise.all([requireUser(), getBalance(), getTransfers(), getPinStatus()]);
-    const to = typeof searchParams.to === "string" ? searchParams.to.replace(/\D/g, "").slice(0, 10) : "";
+    const { to: raw } = await searchParams;
+    const to = typeof raw === "string" ? raw.replace(/\D/g, "").slice(0, 10) : "";
 
     return <>
         <PageHeader title="Send money" subtitle="Instant transfers to any TranSafer user." />

@@ -15,6 +15,10 @@ interface TransferInput {
 async function move(tx: Prisma.TransactionClient, { fromId, toId, amount, note, requestId }: TransferInput): Promise<TransferResult> {
     if (!Number.isInteger(amount) || amount <= 0 || fromId === toId) return "unavailable";
 
+    // Demo play money and real accounts never mix
+    const parties = await tx.user.findMany({ where: { id: { in: [fromId, toId] } }, select: { isDemo: true } });
+    if (parties.length !== 2 || parties[0]!.isDemo !== parties[1]!.isDemo) return "unavailable";
+
     // Lock both rows in a fixed order so opposite transfers cannot deadlock
     await tx.$queryRaw`SELECT * FROM "Balance" WHERE "userId" IN (${fromId}, ${toId}) ORDER BY "userId" FOR UPDATE`;
 

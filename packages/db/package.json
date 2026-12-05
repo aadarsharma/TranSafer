@@ -2,11 +2,11 @@
   "name": "@repo/db",
   "version": "0.0.0",
   "dependencies": {
-    "@prisma/client": "^5.12.1",
-    "bcrypt": "^5.1.1"
+    "@prisma/client": "5.22.0",
+    "bcrypt": "^6.0.0"
   },
   "devDependencies": {
-    "prisma": "^5.12.1",
+    "prisma": "5.22.0",
     "tsx": "^4.23.15"
   },
   "exports": {
@@ -15,7 +15,8 @@
     "./transfer": "./transfer.ts",
     "./rateLimit": "./rateLimit.ts",
     "./expire": "./expire.ts",
-    "./pin": "./pin.ts"
+    "./pin": "./pin.ts",
+    "./demoCleanup": "./demoCleanup.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

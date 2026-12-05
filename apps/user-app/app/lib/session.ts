@@ -10,7 +10,7 @@ export const currentUser = cache(async () => {
     const session = await getServerSession(authOptions);
     const id = Number(session?.user?.id);
     if (!id) return null;
-    const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, number: true, sessionVersion: true } });
+    const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, number: true, sessionVersion: true, isDemo: true } });
     return user && user.sessionVersion === (session?.user?.version ?? 0) ? user : null;
 });
 

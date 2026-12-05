@@ -19,7 +19,7 @@ export async function createRequest(from: string, amount: number, note = "") {
     if (!(await limit(`request:${user.id}`, 15, 3600))) {
         return { success: false, message: TOO_MANY }
     }
-    const payer = await prisma.user.findUnique({ where: { number: from }, select: { id: true } });
+    const payer = await prisma.user.findFirst({ where: { number: from, isDemo: user.isDemo }, select: { id: true } });
     if (!payer) {
         return { success: false, message: "No TranSafer account uses this number" }
     }

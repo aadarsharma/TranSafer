@@ -11,6 +11,6 @@ export async function lookupRecipient(number: string) {
     if (!(await limit(`lookup:${user.id}`, 30, 600))) {
         return { found: false as const, limited: true }
     }
-    const other = await prisma.user.findUnique({ where: { number }, select: { name: true } });
+    const other = await prisma.user.findFirst({ where: { number, isDemo: user.isDemo }, select: { name: true } });
     return other ? { found: true as const, name: other.name } : { found: false as const }
 }

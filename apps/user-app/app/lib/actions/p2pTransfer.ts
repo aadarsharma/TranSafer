@@ -32,7 +32,7 @@ export async function p2pTransfer(to: string, amount: number, note = "", request
     if (check !== "ok") {
         return { success: false, message: PIN_MESSAGES[check] }
     }
-    const toUser = await prisma.user.findUnique({ where: { number: to.trim() } });
+    const toUser = await prisma.user.findFirst({ where: { number: to.trim(), isDemo: user.isDemo } });
     if (!toUser) {
         return { success: false, message: "User not found" }
     }

@@ -2,6 +2,7 @@
 import { randomBytes, randomInt } from "crypto";
 import prisma from "@repo/db/client";
 import bcrypt from "bcrypt";
+import { cleanupDemoAccounts } from "@repo/db/demoCleanup";
 import { hashPin } from "@repo/db/pin";
 import { DEMO_PIN } from "../data";
 import { clientIp, limit, TOO_MANY } from "../limit";
@@ -20,15 +21,17 @@ export async function createDemoAccount() {
     if (!demoMode()) {
         return { success: false as const, message: "Not available" }
     }
-    if (!(await limit(`demo:${clientIp()}`, 5, 3600))) {
+    if (!(await limit(`demo:${await clientIp()}`, 5, 3600))) {
         return { success: false as const, message: TOO_MANY }
     }
+    // Tidy up earlier visitors; a failure here must not block this one
+    await cleanupDemoAccounts(prisma).catch(e => console.error(e));
     const password = randomBytes(18).toString("base64url");
     const number = `2${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`;
     const unusable = await bcrypt.hash(randomBytes(32).toString("hex"), 10);
     const contacts: number[] = [];
     for (const contact of CONTACTS) {
-        const user = await prisma.user.upsert({ where: { number: contact.number }, update: {}, create: { ...contact, password: unusable, Balance: { create: { amount: 5000000, locked: 0 } } } });
+        const user = await prisma.user.upsert({ where: { number: contact.number }, update: { isDemo: true }, create: { ...contact, isDemo: true, password: unusable, Balance: { create: { amount: 5000000, locked: 0 } } } });
         contacts.push(user.id);
     }
     const [priya, rahul, ananya] = contacts as [number, number, number];
@@ -41,7 +44,7 @@ export async function createDemoAccount() {
     const balance = deposits.reduce((sum, d) => sum + d.amount, 0) - total(sent) + total(received);
 
     await prisma.$transaction(async tx => {
-        const user = await tx.user.create({ data: { number, name: "Demo User", password: await bcrypt.hash(password, 10), pinHash: await hashPin(DEMO_PIN), Balance: { create: { amount: balance, locked: 0 } } } });
+        const user = await tx.user.create({ data: { number, name: "Demo User", isDemo: true, password: await bcrypt.hash(password, 10), pinHash: await hashPin(DEMO_PIN), Balance: { create: { amount: balance, locked: 0 } } } });
         await tx.onRampTransaction.createMany({ data: deposits.map(d => ({ userId: user.id, amount: d.amount, status: "Success" as const, provider: "HDFC Bank", startTime: ago(d.days), token: randomBytes(16).toString("hex") })) });
         await tx.p2pTransfer.createMany({ data: [
             ...sent.map(([days, to, amount, note]) => ({ fromUserId: user.id, toUserId: to, amount, note, timestamp: ago(days) })),

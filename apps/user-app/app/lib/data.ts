@@ -110,11 +110,11 @@ export async function getMoneyRequests() {
     });
 }
 
-// The demo PIN is shown to demo accounts only; real sign-ups cannot have numbers starting with 2
+// The demo PIN is shown to demo accounts only
 export const DEMO_PIN = "1234";
 
 export async function getPinStatus() {
-    const { id, name, number } = await requireUser();
+    const { id, isDemo } = await requireUser();
     const record = await prisma.user.findUniqueOrThrow({ where: { id }, select: { pinHash: true } });
-    return { hasPin: Boolean(record.pinHash), demo: demoMode() && name === "Demo User" && number.startsWith("2") };
+    return { hasPin: Boolean(record.pinHash), demo: demoMode() && isDemo };
 }
