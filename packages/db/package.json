@@ -16,7 +16,8 @@
     "./rateLimit": "./rateLimit.ts",
     "./expire": "./expire.ts",
     "./pin": "./pin.ts",
-    "./demoCleanup": "./demoCleanup.ts"
+    "./demoCleanup": "./demoCleanup.ts",
+    "./activity": "./activity.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
+import { countActivity, findActivity } from "../activity";
 import { cleanupDemoAccounts } from "../demoCleanup";
 import db from "../index";
 import { hashPin, verifyPin } from "../pin";
@@ -128,4 +129,27 @@ test("cleanup removes only old demo visitors that never dealt with real users", 
     assert.equal(await cleanupDemoAccounts(db), 1);
     const left = (await db.user.findMany({ select: { number: true } })).map(u => u.number).sort();
     assert.deepEqual(left, ["1000000001", "2000000002", "2000000003", "2222222222", "9000000001"]);
+});
+
+test("activity is paged, filtered and searched across deposits and transfers", async () => {
+    const me = await user("9000000001", 0), friend = await user("9000000002", 0), other = await user("9000000003", 0);
+    await db.user.update({ where: { id: friend }, data: { name: "Priya" } });
+    const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+    await deposit(me, "p1", at(1));
+    await db.p2pTransfer.createMany({ data: [
+        { fromUserId: me, toUserId: friend, amount: 1, note: "100% fun", timestamp: at(2) },
+        { fromUserId: friend, toUserId: me, amount: 2, note: "100 fun", timestamp: at(3) },
+        { fromUserId: friend, toUserId: other, amount: 3, note: "not mine", timestamp: at(4) },
+    ] });
+
+    assert.equal(await countActivity(db, me), 3);
+    const first = await findActivity(db, me, {}, 2, 0), second = await findActivity(db, me, {}, 2, 2);
+    assert.deepEqual([...first, ...second].map(r => r.kind), ["received", "sent", "deposit"]);
+    assert.deepEqual((await findActivity(db, me, { kind: "sent" })).map(r => r.amount), [1]);
+    assert.equal(await countActivity(db, me, { search: "priya" }), 2);
+    // Wildcard characters are searched literally
+    assert.equal(await countActivity(db, me, { search: "100%" }), 1);
+    assert.equal(await countActivity(db, me, { search: "_" }), 0);
+    assert.equal(await countActivity(db, me, { search: "not mine" }), 0);
+    assert.equal(await countActivity(db, me, { since: at(3) }), 1);
 });

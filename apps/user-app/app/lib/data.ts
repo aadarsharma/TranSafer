@@ -1,5 +1,7 @@
 import prisma from "@repo/db/client";
+import { countActivity, findActivity, type ActivityFilter, type ActivityRow } from "@repo/db/activity";
 import { expireDeposits } from "@repo/db/expire";
+import { PAGE_SIZE } from "./filters";
 import { requireUser } from "./session";
 import { demoMode } from "./simulator";
 import type { Activity } from "./types";
@@ -17,35 +19,63 @@ export async function getBalance() {
     }
 }
 
-export async function getDeposits(): Promise<Activity[]> {
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const toActivity = (row: ActivityRow): Activity => ({
+    key: `${row.kind}-${row.id}`,
+    id: row.id,
+    kind: row.kind,
+    time: row.time,
+    amount: row.amount,
+    party: row.kind === "deposit" ? row.party : capitalise(row.party),
+    number: row.number ?? undefined,
+    note: row.note ?? undefined,
+    status: row.status
+});
+
+async function activityOwner() {
     const { id } = await requireUser();
     await expireDeposits(prisma, id);
-    const txns = await prisma.onRampTransaction.findMany({
-        where: { userId: id },
-        orderBy: { startTime: "desc" }
-    });
-    return txns.map(t => ({
-        key: `deposit-${t.id}`,
-        id: t.id,
-        kind: "deposit",
-        time: t.startTime,
-        amount: t.amount,
-        party: t.provider,
-        status: t.status
-    }))
+    return id;
 }
 
-export async function getTransfers(): Promise<Activity[]> {
-    const { id } = await requireUser();
+export async function getActivity(filter: ActivityFilter = {}, take?: number) {
+    const id = await activityOwner();
+    return (await findActivity(prisma, id, filter, take)).map(toActivity);
+}
+
+export async function getActivityPage(filter: ActivityFilter, requested: number) {
+    const id = await activityOwner();
+    const total = await countActivity(prisma, id, filter);
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    // A page past the end, for example from an old link, shows the last page
+    const page = Math.min(requested, pages);
+    const items = (await findActivity(prisma, id, filter, PAGE_SIZE, (page - 1) * PAGE_SIZE)).map(toActivity);
+    return { items, total, page, pages };
+}
+
+export async function getDeposits(take: number): Promise<Activity[]> {
+    return getActivity({ kind: "deposit" }, take);
+}
+
+export async function getPendingDeposits() {
+    const id = await activityOwner();
+    const pending = await prisma.onRampTransaction.findMany({ where: { userId: id, status: "Processing" }, orderBy: { startTime: "desc" }, take: 20 });
+    return pending.map(d => ({ id: d.id, amount: d.amount, bank: d.provider, time: d.startTime }))
+}
+
+export async function getTransfers(take: number) {
+    const id = await activityOwner();
     const transfers = await prisma.p2pTransfer.findMany({
         where: { OR: [{ fromUserId: id }, { toUserId: id }] },
         orderBy: { timestamp: "desc" },
+        take,
         include: {
             fromUser: { select: { number: true, name: true } },
             toUser: { select: { number: true, name: true } }
         }
     });
-    return transfers.map(t => {
+    return transfers.map((t): Activity => {
         const sent = t.fromUserId === id;
         const other = sent ? t.toUser : t.fromUser;
         return {
@@ -55,22 +85,19 @@ export async function getTransfers(): Promise<Activity[]> {
             kind: sent ? "sent" : "received",
             time: t.timestamp,
             amount: t.amount,
-            party: other.name ? other.name.charAt(0).toUpperCase() + other.name.slice(1) : other.number,
+            party: capitalise(other.name || other.number),
             number: other.number,
             status: "Success"
         }
     })
 }
 
-export async function getActivity() {
-    const [deposits, transfers] = await Promise.all([getDeposits(), getTransfers()]);
-    return [...deposits, ...transfers].sort((a, b) => b.time.getTime() - a.time.getTime());
-}
-
-export function getRecentRecipients(activity: Activity[], limit = 5) {
+// Looks at the latest payments only, which is plenty to find a few frequent contacts
+export async function getRecentRecipients(limit = 5) {
+    const recent = await getActivity({ kind: "sent" }, 100);
     const seen = new Map<string, string>();
-    for (const item of activity) {
-        if (item.kind === "sent" && item.number && !seen.has(item.number)) {
+    for (const item of recent) {
+        if (item.number && !seen.has(item.number)) {
             seen.set(item.number, item.party);
         }
     }

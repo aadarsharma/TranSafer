@@ -21,12 +21,3 @@ export function toCsv(items: Activity[]) {
     ].map((value, i) => i === 7 ? `${item.kind === "sent" ? "-" : ""}${value}` : cell(value)).join(","));
     return ["Date,Time,Type,Party,Phone,Note,Status,Amount (INR)", ...rows].join("\r\n");
 }
-
-export function downloadCsv(items: Activity[]) {
-    const url = URL.createObjectURL(new Blob(["\uFEFF" + toCsv(items)], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "TranSafer-statement.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-}

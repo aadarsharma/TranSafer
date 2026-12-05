@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isValidAmount } from "../app/lib/amount";
 import { toCsv } from "../app/lib/csv";
+import { filterQuery, parseFilters } from "../app/lib/filters";
 import { cleanAmountInput, parseRupees } from "../app/lib/format";
 import { isMobileNumber, safeNext } from "../app/lib/phone";
 
@@ -24,4 +25,11 @@ test("CSV export neutralises formulas", () => {
     assert.match(csv, /"'=HYPERLINK\(1\)"/);
     assert.match(csv, /"say ""hi"""/);
     assert.match(csv, /,-1\.00$/);
+});
+
+test("transaction filters ignore unexpected URL values", () => {
+    assert.deepEqual(parseFilters({ type: "sent", q: " rent ", page: "3" }), { kind: "sent", search: "rent", page: 3 });
+    assert.deepEqual(parseFilters({ type: "admin", q: ["a", "b"], page: "-2" }), { kind: undefined, search: "", page: 1 });
+    assert.equal(filterQuery({ kind: "sent", search: "a&b", page: 2 }), "?type=sent&q=a%26b&page=2");
+    assert.equal(filterQuery({ page: 1 }), "");
 });

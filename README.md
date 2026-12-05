@@ -31,21 +31,24 @@ Send money to another user by phone number. The recipient's name is shown for co
 ### 5. Transactions
 ![Transactions page](./images/screenshots/transactions.png)
 
-Deposits and transfers in one list, with filters, search and CSV export.
+Deposits and transfers in one list, 20 to a page, with filters and search. CSV export includes every matching transaction.
 
-### Request Money
+### 6. Request Money
+![Request money page](./images/screenshots/request-money.png)
 
 Ask another user to pay you, pay or decline their requests, and share a QR payment code.
 
-### 6. Profile
+### 7. Profile
 ![Profile page](./images/screenshots/profile.png)
 
 Change your name and password, and set the 4-digit PIN that is required to send or pay money. Demo accounts use the PIN 1234.
 
-### 7. Mobile
+### 8. Mobile
 <img src="./images/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
 
-### Dark Mode and Install
+### 9. Dark Mode and Install
+![Dashboard in dark mode](./images/screenshots/dark-mode.png)
+
 Switch between light and dark from the header. On a phone, use "Add to Home Screen" to install TranSafer as an app.
 
 ## System Architecture
