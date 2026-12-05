@@ -1,33 +1,45 @@
 # TranSafer: A Next.js Digital Wallet
 
-TranSafer is a modern digital wallet application built with Next.js, Tailwind CSS, and TypeScript. It allows users to sign up, sign in, transfer money to other users, and add money to their wallets. The application integrates with real banks using dummy endpoints created with Express.js. TranSafer provides a secure and user-friendly platform for managing finances online.
+**Live demo: [transafer.vercel.app](https://transafer.vercel.app)**
+
+> The demo uses play money. Sign in with any unused 10-digit number to create an account, and do not enter real personal or banking details, or a password you use elsewhere. The screenshots below show fictional sample data.
+
+TranSafer is a modern digital wallet application built with Next.js, Tailwind CSS, and TypeScript. It allows users to sign up, sign in, transfer money to other users, and add money to their wallets. Bank deposits are simulated with a dummy webhook built with Express.js; no real bank is involved.
 
 ## Features
 
-### 1. Signup/Signin
-![Signin Page](./images/signin.png)
+### 1. Sign Up / Sign In
+![Sign-in page](./images/screenshots/signin.png)
 
-- **Description:** Easily create a new account or sign in to your existing account.
+Sign in with a phone number and password. Using an unused number creates a new account.
 
 ### 2. Dashboard
-![Dashboard Page](./images/1.png)
+![Dashboard](./images/screenshots/dashboard.png)
 
-- **Description:** The dashboard provides users with a comprehensive overview of their account. 
+Your balance, 30-day money in and out, pending deposits, a six-month cash flow chart, recent activity and "Pay again" shortcuts.
 
-### 3. Transfer
-![Transfer Page](./images/2.png)
+### 3. Add Money
+![Add money page](./images/screenshots/add-money.png)
 
-- **Description:** The transfer page allows users to add money to their wallet from different banks. Users can choose the bank from which they want to add money, providing flexibility and convenience.
+Top up the wallet from a bank. A deposit stays in processing until the bank confirms it; in local development or demo mode you can approve it in the app.
 
-### 4. Transactions
-![Transactions Page](./images/3.png)
+### 4. Send Money
+![Send money page](./images/screenshots/send-money.png)
 
-- **Description:** The transactions page provides users with a detailed list of all their transactions. Users can see the date and amount of each transaction. 
+Send money to another user by phone number. The recipient's name is shown for confirmation, and you can attach a note.
 
-### 5. P2P Transfer
-![Filter Search](./images/4.png)
+### 5. Transactions
+![Transactions page](./images/screenshots/transactions.png)
 
-- **Description:** The P2P transfer feature allows users to transfer money to another person using their mobile number. Users can easily send money to friends, family, or anyone else in their contact list, making payments quick and hassle-free.
+Deposits and transfers in one list, with filters, search and CSV export.
+
+### 6. Profile
+![Profile page](./images/screenshots/profile.png)
+
+Change your name and password.
+
+### 7. Mobile
+<img src="./images/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
 
 ## System Architecture
 ![system architecture](./images/system-architecture.png)
